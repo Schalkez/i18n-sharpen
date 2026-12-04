@@ -217,6 +217,39 @@ describe("config/loader: zod validation", () => {
     )
     expect(() => loadConfig(dir)).toThrow(/Invalid configuration/)
   })
+
+  it("loads and validates matchObjects from i18n-sharpen.json", () => {
+    const dir = makeTmp()
+    write(
+      dir,
+      "i18n-sharpen.json",
+      JSON.stringify({
+        scanDirs: ["src"],
+        localesDir: "locales",
+        defaultLanguage: "en",
+        supportedLanguages: ["en"],
+        matchObjects: ["m", "i18n.t"]
+      })
+    )
+    const config = loadConfig(dir)
+    expect(config.matchObjects).toEqual(["m", "i18n.t"])
+  })
+
+  it("rejects a matchObjects token that is not identifier-like", () => {
+    const dir = makeTmp()
+    write(
+      dir,
+      "i18n-sharpen.json",
+      JSON.stringify({
+        scanDirs: ["src"],
+        localesDir: "locales",
+        defaultLanguage: "en",
+        supportedLanguages: ["en"],
+        matchObjects: ["not valid!"]
+      })
+    )
+    expect(() => loadConfig(dir)).toThrow(/Invalid configuration/)
+  })
 })
 
 describe("config/loader: normalization & warnings", () => {

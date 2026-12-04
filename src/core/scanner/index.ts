@@ -12,6 +12,7 @@ export interface DetectUsedKeysOptions {
   cwd?: string
   maxConcurrency?: number
   hardcodedAttributes?: string[]
+  matchObjects?: string[]
 }
 
 /**
@@ -63,7 +64,8 @@ export async function detectUsedKeys(
         matchFunctions,
         matchAttributes,
         cwd,
-        opts?.hardcodedAttributes ?? []
+        opts?.hardcodedAttributes ?? [],
+        opts?.matchObjects ?? []
       )
       parsedResults[i] = result
       if (errors.length) parseErrors.push(...errors)

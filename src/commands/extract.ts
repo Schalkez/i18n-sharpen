@@ -47,7 +47,11 @@ export async function extract(
     files,
     matchFunctions,
     matchAttributes,
-    { cwd, hardcodedAttributes: config.hardcoded?.attributes ?? [] }
+    {
+      cwd,
+      hardcodedAttributes: config.hardcoded?.attributes ?? [],
+      matchObjects: config.matchObjects ?? []
+    }
   )
 
   for (const err of parseErrors) {

@@ -50,9 +50,12 @@ function walkSvelteTemplate(
   errors: FileParseError[],
   hardcodedAttributes: string[],
   source: string,
-  isV5: boolean
+  isV5: boolean,
+  matchObjects: string[] = [],
+  visited = new Set<any>()
 ): void {
-  if (!node) return
+  if (!node || visited.has(node)) return
+  visited.add(node)
 
   if (node.name && SVELTE_SKIP_TAGS.has(node.name.toLowerCase())) {
     return
@@ -70,28 +73,31 @@ function walkSvelteTemplate(
     return
   }
 
-  if (
-    node.expression &&
-    typeof node.expression.start === "number" &&
-    typeof node.expression.end === "number"
-  ) {
-    const text = source.substring(node.expression.start, node.expression.end)
-    const { result, errors: tsErrors } = parseTypeScriptFile(
-      text,
-      filePath,
-      matchFunctions,
-      matchAttributes,
-      cwd,
-      hardcodedAttributes
-    )
-    mergeWithRebase(out, result, node.expression.start)
-    errors.push(...tsErrors)
+  for (const exprNode of [node.expression, node.test, node.declaration]) {
+    if (
+      exprNode &&
+      typeof exprNode.start === "number" &&
+      typeof exprNode.end === "number"
+    ) {
+      const text = source.substring(exprNode.start, exprNode.end)
+      const { result, errors: tsErrors } = parseTypeScriptFile(
+        text,
+        filePath,
+        matchFunctions,
+        matchAttributes,
+        cwd,
+        hardcodedAttributes,
+        matchObjects
+      )
+      mergeWithRebase(out, result, exprNode.start)
+      errors.push(...tsErrors)
+    }
   }
 
   const childrenToWalk = new Set<any>()
   for (const attr of node.attributes ?? []) {
     if (attr.type === "Attribute") {
-      const valueNode = Array.isArray(attr.value) ? attr.value[0] : null
+      const valueNode = Array.isArray(attr.value) ? attr.value[0] : attr.value
       if (valueNode && typeof valueNode.data === "string") {
         const val = valueNode.data
         if (matchAttributes.includes(attr.name) && !val.endsWith(".")) {
@@ -105,6 +111,8 @@ function walkSvelteTemplate(
       } else if (attr.value && typeof attr.value === "object") {
         childrenToWalk.add(attr.value)
       }
+    } else if (attr && typeof attr === "object") {
+      childrenToWalk.add(attr)
     }
   }
 
@@ -116,6 +124,20 @@ function walkSvelteTemplate(
   }
   if (node.nodes) {
     for (const c of node.nodes) childrenToWalk.add(c)
+  }
+  for (const branch of [
+    node.consequent,
+    node.alternate,
+    node.body,
+    node.fallback,
+    node.pending,
+    node.then,
+    node.catch,
+    node.else
+  ]) {
+    if (branch) {
+      childrenToWalk.add(branch)
+    }
   }
 
   for (const child of childrenToWalk) {
@@ -129,7 +151,9 @@ function walkSvelteTemplate(
       errors,
       hardcodedAttributes,
       source,
-      isV5
+      isV5,
+      matchObjects,
+      visited
     )
   }
 }
@@ -144,7 +168,8 @@ export async function parseSvelteFile(
   matchFunctions: string[],
   matchAttributes: string[],
   cwd: string,
-  hardcodedAttributes: string[] = []
+  hardcodedAttributes: string[] = [],
+  matchObjects: string[] = []
 ): Promise<{ result: ParsedFileResult; errors: FileParseError[] }> {
   await Promise.resolve()
   const svelteCompiler = loadWorkspaceDep(
@@ -182,7 +207,8 @@ export async function parseSvelteFile(
         matchFunctions,
         matchAttributes,
         cwd,
-        hardcodedAttributes
+        hardcodedAttributes,
+        matchObjects
       )
       mergeWithRebase(merged, result, block.start)
       collectedErrors.push(...errors)
@@ -201,7 +227,8 @@ export async function parseSvelteFile(
       collectedErrors,
       hardcodedAttributes,
       source,
-      isV5
+      isV5,
+      matchObjects
     )
   }
 

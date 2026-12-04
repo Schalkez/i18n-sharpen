@@ -39,7 +39,8 @@ function walkAstroAst(
   cwd: string,
   errors: FileParseError[],
   hardcodedAttributes: string[],
-  source: string
+  source: string,
+  matchObjects: string[] = []
 ): void {
   if (!node) return
 
@@ -57,7 +58,8 @@ function walkAstroAst(
       matchFunctions,
       matchAttributes,
       cwd,
-      hardcodedAttributes
+      hardcodedAttributes,
+      matchObjects
     )
     mergeWithRebase(out, result, anchor)
     errors.push(...tsErrors)
@@ -78,7 +80,8 @@ function walkAstroAst(
         matchFunctions,
         matchAttributes,
         cwd,
-        hardcodedAttributes
+        hardcodedAttributes,
+        matchObjects
       )
       mergeWithRebase(out, result, offset)
       errors.push(...tsErrors)
@@ -123,7 +126,9 @@ function walkAstroAst(
           filePath,
           matchFunctions,
           matchAttributes,
-          cwd
+          cwd,
+          hardcodedAttributes,
+          matchObjects
         )
         mergeWithRebase(out, result, offset)
         errors.push(...tsErrors)
@@ -142,7 +147,8 @@ function walkAstroAst(
       cwd,
       errors,
       hardcodedAttributes,
-      source
+      source,
+      matchObjects
     )
   }
 }
@@ -159,7 +165,8 @@ export async function parseAstroFile(
   matchFunctions: string[],
   matchAttributes: string[],
   cwd: string,
-  hardcodedAttributes: string[] = []
+  hardcodedAttributes: string[] = [],
+  matchObjects: string[] = []
 ): Promise<{ result: ParsedFileResult; errors: FileParseError[] }> {
   const astroCompiler = loadWorkspaceDep(
     "@astrojs/compiler",
@@ -206,7 +213,8 @@ export async function parseAstroFile(
     cwd,
     collectedErrors,
     hardcodedAttributes,
-    source
+    source,
+    matchObjects
   )
 
   return { result: merged, errors: collectedErrors }

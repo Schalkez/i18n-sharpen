@@ -105,6 +105,7 @@ export function loadConfig(
     excludeDirs: fileConfig.excludeDirs ?? DEFAULT_CONFIG.excludeDirs,
     fileExtensions: fileConfig.fileExtensions ?? DEFAULT_CONFIG.fileExtensions,
     matchFunctions: fileConfig.matchFunctions ?? DEFAULT_CONFIG.matchFunctions,
+    matchObjects: fileConfig.matchObjects ?? DEFAULT_CONFIG.matchObjects,
     outputReport: fileConfig.outputReport ?? DEFAULT_CONFIG.outputReport,
     matchAttributes:
       fileConfig.matchAttributes ?? DEFAULT_CONFIG.matchAttributes,

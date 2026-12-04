@@ -52,7 +52,8 @@ function walkVueTemplateAst(
   filePath: string,
   cwd: string,
   errors: FileParseError[],
-  hardcodedAttributes: string[]
+  hardcodedAttributes: string[],
+  matchObjects: string[] = []
 ): void {
   if (!node) return
 
@@ -76,7 +77,8 @@ function walkVueTemplateAst(
       matchFunctions,
       matchAttributes,
       cwd,
-      hardcodedAttributes
+      hardcodedAttributes,
+      matchObjects
     )
     mergeWithRebase(out, result, node.content.loc.start.offset)
     errors.push(...tsErrors)
@@ -133,7 +135,8 @@ function walkVueTemplateAst(
           matchFunctions,
           matchAttributes,
           cwd,
-          hardcodedAttributes
+          hardcodedAttributes,
+          matchObjects
         )
         mergeWithRebase(out, result, prop.exp.loc.start.offset)
         errors.push(...tsErrors)
@@ -148,7 +151,8 @@ function walkVueTemplateAst(
         filePath,
         cwd,
         errors,
-        hardcodedAttributes
+        hardcodedAttributes,
+        matchObjects
       )
     }
     return
@@ -165,7 +169,8 @@ function walkVueTemplateAst(
           filePath,
           cwd,
           errors,
-          hardcodedAttributes
+          hardcodedAttributes,
+          matchObjects
         )
       }
     }
@@ -178,7 +183,8 @@ export async function parseVueFile(
   matchFunctions: string[],
   matchAttributes: string[],
   cwd: string,
-  hardcodedAttributes: string[] = []
+  hardcodedAttributes: string[] = [],
+  matchObjects: string[] = []
 ): Promise<{ result: ParsedFileResult; errors: FileParseError[] }> {
   const compiler = loadWorkspaceDep("@vue/compiler-sfc", cwd) as VueSfcModule
   let descriptor: any = null
@@ -218,7 +224,8 @@ export async function parseVueFile(
           matchFunctions,
           matchAttributes,
           cwd,
-          hardcodedAttributes
+          hardcodedAttributes,
+          matchObjects
         )
         mergeWithRebase(merged, result, anchor)
         collectedErrors.push(...errors)
@@ -234,7 +241,8 @@ export async function parseVueFile(
         filePath,
         cwd,
         collectedErrors,
-        hardcodedAttributes
+        hardcodedAttributes,
+        matchObjects
       )
     }
   }

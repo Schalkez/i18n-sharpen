@@ -109,4 +109,67 @@ describe("Svelte Parser", () => {
       spy.mockRestore()
     }
   })
+
+  it("Svelte 5: traverses {#if}/{:else}, {#each}, {#await}, {#snippet}, {@const}, and attribute expressions with matchObjects", async () => {
+    const svelte5Src = `<script lang="ts">
+  import * as t from "$lib/paraglide/messages"
+  let cond = true
+  let items = [1, 2]
+  let promise = Promise.resolve("ok")
+</script>
+
+{#if cond}
+  <p>{t.a()}</p>
+{:else if t.cond()}
+  <p>{t.a2()}</p>
+{:else}
+  <p>{t.b()}</p>
+{/if}
+
+{#each items as x}
+  <span>{t.c()}</span>
+{:else}
+  <span>{t.c_empty()}</span>
+{/each}
+
+{#await promise}
+  <span>{t.pending()}</span>
+{:then _val}
+  <span>{t.then_key()}</span>
+{:catch _err}
+  <span>{t.catch_key()}</span>
+{/await}
+
+{#snippet s()}
+  {@const label = t.e()}
+  <div title={t.f()}>{t.d()} {label}</div>
+{/snippet}
+`
+    const { result, errors } = await svelteParser.parseSvelteFile(
+      svelte5Src,
+      "ModernSvelte5.svelte",
+      ["t"],
+      ["i18nKey"],
+      cwd,
+      [],
+      ["t"]
+    )
+    expect(errors).toHaveLength(0)
+    const keys = result.usedKeys.map((k) => k.key).sort()
+    expect(keys).toEqual([
+      "a",
+      "a2",
+      "b",
+      "c",
+      "c_empty",
+      "catch_key",
+      "cond",
+      "d",
+      "e",
+      "f",
+      "pending",
+      "then_key"
+    ])
+    expect(result.dynamicCalls).toHaveLength(0)
+  })
 })

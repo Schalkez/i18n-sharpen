@@ -661,5 +661,52 @@ describe("validate: integration", () => {
       expect(results.codeKeyCoverage).toBe("100.00")
       expect(results.utilizationPercent).toBe("100.00")
     })
+
+    it("validates ParaglideJS matchObjects across .svelte and .ts files with 100% coverage", async () => {
+      createMockProject(tempDir, {
+        "src/lib/meta.ts": `
+          import * as m from "$lib/paraglide/messages"
+          export const homeLabel = m.nav_home()
+        `,
+        "src/routes/+page.svelte": `
+          <script lang="ts">
+            import * as t from "$lib/paraglide/messages"
+            let show = true
+          </script>
+          {#if show}
+            <h1 title={t.hero_title()}>{t.common_minutes({ count: 5 })}</h1>
+          {:else}
+            {@const fallbackText = m.fallback_text()}
+            <p>{fallbackText}</p>
+          {/if}
+          {#snippet footer()}
+            <span>{t.footer_note()}</span>
+          {/snippet}
+        `,
+        "locales/en.json": JSON.stringify({
+          nav_home: "Home",
+          hero_title: "Welcome",
+          common_minutes: "{count} minutes",
+          fallback_text: "Fallback",
+          footer_note: "Footer"
+        })
+      })
+
+      const config: I18nSharpenConfig = {
+        scanDirs: ["src"],
+        localesDir: "locales",
+        defaultLanguage: "en",
+        supportedLanguages: ["en"],
+        fileExtensions: [".ts", ".svelte"],
+        matchFunctions: [],
+        matchObjects: ["t", "m"]
+      }
+
+      const results = await validate(config, tempDir)
+      expect(results.missingKeys).toHaveLength(0)
+      expect(results.unusedKeys).toHaveLength(0)
+      expect(results.codeKeyCoverage).toBe("100.00")
+      expect(results.utilizationPercent).toBe("100.00")
+    })
   })
 })

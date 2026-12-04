@@ -144,6 +144,7 @@ Alternatively, you can add an `"i18nSharpen"` field to your `package.json`:
 | `excludeDirs` | `string[]` | `["node_modules", ...]` | Directories to ignore during source scan. |
 | `fileExtensions` | `string[]` | `[".ts", ".tsx", ...]` | File extensions to scan. |
 | `matchFunctions` | `string[]` | `["t", "getTranslation"]` | Function names used for translation in code. |
+| `matchObjects` | `string[]` | `[]` | Object/namespace names whose method calls represent translation keys (e.g. ParaglideJS `m.nav_home()`, `t.common_minutes({ count })`). |
 | `matchAttributes` | `string[]` | `["i18nKey", "id", ...]` | HTML/JSX/Vue/Astro attribute names that carry translation keys. |
 | `outputReport` | `string \| null` | `"i18n-coverage.md"` | Path to save quality report (`""` to disable). |
 | `localesLayout` | `"flat" \| "namespaced"` | `"flat"` | Locale file layout — see [Locale Layouts](#locale-layouts). |
@@ -388,6 +389,23 @@ Out of the box, `i18n-sharpen` scans `.ts`, `.tsx`, `.js`, `.jsx`,
 `.vue`, `.svelte`, and `.astro`. The default `matchAttributes` covers
 `i18nKey`, `id`, `i18n`, `:label`, `v-t`, and `t:`. Override either list
 in your config to suit framework-specific conventions.
+
+### ParaglideJS & Method-Style Messages (`matchObjects`)
+
+For libraries like [ParaglideJS](https://inlang.com/m/gerre34r/library-inlang-paraglideJs) where each message is compiled into a method on a namespace object (`m.nav_home()`, `t.common_minutes({ count })`), configure `matchObjects`:
+
+```json
+{
+  "matchObjects": ["m", "t"]
+}
+```
+
+- Supports bare names (`"m"`, `"t"` → matches `m.key()` and `i18n.m.key()`), dotted paths (`"i18n.m"` → exact match), and bracket notation (`m["nav_home"]()`, `m[dynamicKey]()`).
+- Automatically ignores `Object.prototype` methods (`toString`, `valueOf`, `hasOwnProperty`, etc.) and coexists cleanly with `matchFunctions` (`t("key")` and `t.key()`).
+
+### Svelte 5 Modern AST Support
+
+The Svelte scanner uses Svelte 5's `modern: true` AST and traverses all template control-flow blocks (`{#if}` / `{:else if}` / `{:else}`, `{#each}` / `{:else}`, `{#await}` / `{:then}` / `{:catch}`, `{#snippet}`, `{#key}`), `{@const}` declarations, and direct expression attributes (`title={t.f()}`).
 
 ---
 

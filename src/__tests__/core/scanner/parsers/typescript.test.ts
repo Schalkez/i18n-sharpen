@@ -343,3 +343,101 @@ describe("Namespace Scoped Hooks", () => {
     expect(dynamicCalls[0].prefix).toBe("auth.error.")
   })
 })
+
+// =============================================================================
+// matchObjects (ParaglideJS-style object-method calls)
+// =============================================================================
+describe("matchObjects (ParaglideJS object-method calls)", () => {
+  function parseWithObjects(
+    src: string,
+    matchObjects: string[] = ["m", "t"],
+    matchFunctions: string[] = ["t", "i18n.t"],
+    file = "test.ts"
+  ) {
+    return parseTypeScriptFile(
+      src,
+      file,
+      matchFunctions,
+      ["i18nKey"],
+      process.cwd(),
+      ["placeholder", "label", "title", "alt", "aria-label"],
+      matchObjects
+    ).result
+  }
+
+  it("extracts ParaglideJS dot-method keys with or without params", () => {
+    const src = `
+      const a = m.nav_home()
+      const b = t.common_minutes({ count: 5 })
+    `
+    const { usedKeys, dynamicCalls } = parseWithObjects(src)
+    expect(usedKeys.map((k) => k.key)).toEqual(["nav_home", "common_minutes"])
+    expect(dynamicCalls).toHaveLength(0)
+  })
+
+  it("extracts static bracket access m['nav_home']() and classifies dynamic m[dynamicKey]()", () => {
+    const src = `
+      const a = m["nav_home"]()
+      const b = m[\`nav_about\`]()
+      const c = m[dynamicKey]()
+      const d = m["error." + code]()
+    `
+    const { usedKeys, dynamicCalls } = parseWithObjects(src)
+    expect(usedKeys.map((k) => k.key)).toEqual(["nav_home", "nav_about"])
+    expect(dynamicCalls).toHaveLength(2)
+    expect(dynamicCalls[0]).toMatchObject({
+      classification: "fully-dynamic",
+      arg: "dynamicKey"
+    })
+    expect(dynamicCalls[1]).toMatchObject({
+      classification: "structured-concat",
+      prefix: "error.",
+      arg: '"error." + code'
+    })
+  })
+
+  it("supports bare and dotted object paths like i18n.m.key()", () => {
+    const bareRes = parseWithObjects("i18n.m.key()", ["m"])
+    expect(bareRes.usedKeys.map((k) => k.key)).toEqual(["key"])
+
+    const dottedRes = parseWithObjects("i18n.m.key()\nother.m.skip()", [
+      "i18n.m"
+    ])
+    expect(dottedRes.usedKeys.map((k) => k.key)).toEqual(["key"])
+  })
+
+  it("ignores Object.prototype methods like m.toString() and keys ending with a dot", () => {
+    const src = `
+      m.toString()
+      m.valueOf()
+      m.hasOwnProperty("x")
+      m.constructor()
+      m["prefix."]()
+      m.valid_key()
+    `
+    const { usedKeys, dynamicCalls } = parseWithObjects(src)
+    expect(usedKeys.map((k) => k.key)).toEqual(["valid_key"])
+    expect(dynamicCalls).toHaveLength(0)
+  })
+
+  it("coexists cleanly with matchFunctions t('other') without double-counting or false dynamic calls", () => {
+    const src = `
+      const a = t("other")
+      const b = t.common_minutes({ count: 5 })
+      const c = t.t({ count: 1 })
+      const d = m.nav_home()
+    `
+    const { usedKeys, dynamicCalls } = parseWithObjects(
+      src,
+      ["m", "t"],
+      ["t", "i18n.t"]
+    )
+    expect(usedKeys.map((k) => k.key)).toEqual([
+      "other",
+      "common_minutes",
+      "t",
+      "nav_home"
+    ])
+    expect(dynamicCalls).toHaveLength(0)
+  })
+})

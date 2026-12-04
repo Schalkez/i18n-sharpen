@@ -5,6 +5,14 @@ All notable changes to `i18n-sharpen` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-04
+
+### Added
+- **ParaglideJS Object-Method Support (`matchObjects`)**: Added `matchObjects` configuration field (`string[]`, default `[]`) to detect method-style translation calls such as `m.nav_home()`, `t.common_minutes({ count })`, `m["nav_home"]()`, `i18n.m.key()`, and dynamic bracket calls `m[dynamicKey]()`, while ignoring `Object.prototype` methods (`toString`, `valueOf`, etc.) and coexisting cleanly with `matchFunctions`.
+
+### Fixed
+- **Svelte 5 Modern AST Block Traversal**: Fixed `walkSvelteTemplate` for Svelte 5 `modern: true` ASTs to traverse block children under `consequent`, `alternate`, `body`, `fallback`, `pending`, `then`, and `catch` (including `{#if}`, `{:else}`, `{#each}`, `{#await}`, `{#snippet}`), parse `{#if}` `test` and `{@const}` `declaration` expressions, and handle direct `ExpressionTag`/`MustacheTag` attribute values such as `title={t.f()}`.
+
 ## [0.8.2] - 2026-06-19
 
 ### Fixed

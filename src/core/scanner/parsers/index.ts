@@ -14,7 +14,8 @@ export async function parseFile(
   matchFunctions: string[],
   matchAttributes: string[],
   cwd: string,
-  hardcodedAttributes: string[] = []
+  hardcodedAttributes: string[] = [],
+  matchObjects: string[] = []
 ): Promise<{ result: ParsedFileResult; errors: FileParseError[] }> {
   const ext = path.extname(filePath).toLowerCase()
   switch (ext) {
@@ -25,7 +26,8 @@ export async function parseFile(
         matchFunctions,
         matchAttributes,
         cwd,
-        hardcodedAttributes
+        hardcodedAttributes,
+        matchObjects
       )
     case ".svelte":
       return parseSvelteFile(
@@ -34,7 +36,8 @@ export async function parseFile(
         matchFunctions,
         matchAttributes,
         cwd,
-        hardcodedAttributes
+        hardcodedAttributes,
+        matchObjects
       )
     case ".astro":
       return parseAstroFile(
@@ -43,7 +46,8 @@ export async function parseFile(
         matchFunctions,
         matchAttributes,
         cwd,
-        hardcodedAttributes
+        hardcodedAttributes,
+        matchObjects
       )
     case ".ts":
     case ".tsx":
@@ -56,7 +60,8 @@ export async function parseFile(
           matchFunctions,
           matchAttributes,
           cwd,
-          hardcodedAttributes
+          hardcodedAttributes,
+          matchObjects
         )
       )
     default:

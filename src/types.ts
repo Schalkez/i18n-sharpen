@@ -7,6 +7,14 @@ export interface I18nSharpenConfig {
   fileExtensions?: string[]
   matchFunctions?: string[]
   /**
+   * Object or namespace names whose method calls represent translation keys,
+   * e.g. ParaglideJS `m.nav_home()` or `t.common_minutes({ count })`.
+   *
+   * Supports bare names (`"m"`, `"t"`) which match `m.key()` and `i18n.m.key()`,
+   * as well as dotted paths (`"i18n.m"`) which match exact property paths.
+   */
+  matchObjects?: string[]
+  /**
    * Path (relative to cwd) where the markdown coverage report is written.
    *
    * - Omit / undefined: use the built-in default ("i18n-coverage.md").

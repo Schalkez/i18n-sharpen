@@ -21,6 +21,18 @@ const HOOK_NAMES = new Set([
   "useTranslation"
 ])
 
+const OBJECT_PROTO_IGNORE = new Set([
+  "toString",
+  "valueOf",
+  "hasOwnProperty",
+  "isPrototypeOf",
+  "propertyIsEnumerable",
+  "toLocaleString",
+  "constructor",
+  "__proto__",
+  "prototype"
+])
+
 // D-10: hardcoded-attribute list is now driven by config
 // caller passes it via hardcodedAttributes, filtering remains via isHardcodedIgnored
 
@@ -40,7 +52,8 @@ export function parseTypeScriptFile(
   matchFunctions: string[],
   matchAttributes: string[],
   cwd: string,
-  hardcodedAttributes: string[] = []
+  hardcodedAttributes: string[] = [],
+  matchObjects: string[] = []
 ): { result: ParsedFileResult; errors: FileParseError[] } {
   // PERF-02: lazy-load TypeScript from the USER's workspace, never bundled.
   const ts = loadWorkspaceDep("typescript", cwd) as typeof TS
@@ -109,6 +122,30 @@ export function parseTypeScriptFile(
         callee.getText(sourceFile) === fn
       ) {
         // dotted: full-path exact match
+        return true
+      }
+    }
+    return false
+  }
+
+  /**
+   * Match object/namespace receiver for ParaglideJS-style method calls (`m.key()`, `i18n.m.key()`).
+   * Bare names match identifier or rightmost property access segment; dotted paths match exact full path.
+   */
+  function matchesObject(expr: Parameters<typeof ts.isIdentifier>[0]): boolean {
+    const lastSegment = ts.isIdentifier(expr)
+      ? expr.text
+      : ts.isPropertyAccessExpression(expr)
+        ? expr.name.text
+        : null
+    if (!lastSegment) return false
+    for (const obj of matchObjects) {
+      if (!obj.includes(".")) {
+        if (lastSegment === obj) return true
+      } else if (
+        ts.isPropertyAccessExpression(expr) &&
+        expr.getText(sourceFile) === obj
+      ) {
         return true
       }
     }
@@ -217,12 +254,60 @@ export function parseTypeScriptFile(
 
     // --- PARSE-02 + PARSE-04: call-expression detection ---
     if (ts.isCallExpression(node)) {
+      let handledAsObjectCall = false
+
+      if (matchObjects.length > 0) {
+        if (
+          ts.isPropertyAccessExpression(node.expression) &&
+          matchesObject(node.expression.expression)
+        ) {
+          handledAsObjectCall = true
+          const key = node.expression.name.text
+          if (!OBJECT_PROTO_IGNORE.has(key) && !key.endsWith(".")) {
+            usedKeys.push({
+              key,
+              offset: node.getStart(sourceFile),
+              context: extractContextComment(node)
+            })
+          }
+        } else if (
+          ts.isElementAccessExpression(node.expression) &&
+          matchesObject(node.expression.expression)
+        ) {
+          handledAsObjectCall = true
+          const argExpr = node.expression.argumentExpression
+          if (
+            ts.isStringLiteral(argExpr) ||
+            ts.isNoSubstitutionTemplateLiteral(argExpr)
+          ) {
+            const key = argExpr.text
+            if (!OBJECT_PROTO_IGNORE.has(key) && !key.endsWith(".")) {
+              usedKeys.push({
+                key,
+                offset: node.getStart(sourceFile),
+                context: extractContextComment(node)
+              })
+            }
+          } else {
+            const { classification, prefix } = classifyArg(argExpr)
+            dynamicCalls.push({
+              expression: node.getText(sourceFile),
+              arg: argExpr.getText(sourceFile),
+              offset: node.getStart(sourceFile),
+              classification,
+              prefix
+            })
+          }
+        }
+      }
+
       const arg0 = node.arguments[0]
       const isLocalNamespace =
         ts.isIdentifier(node.expression) &&
         localNamespaces.has(node.expression.text)
 
       if (
+        !handledAsObjectCall &&
         node.arguments.length > 0 &&
         (matchesCallee(node.expression) || isLocalNamespace)
       ) {

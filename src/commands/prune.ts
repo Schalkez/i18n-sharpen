@@ -61,7 +61,8 @@ export async function prune(
   const { usedKeys, fileContents, parsedResults, parseErrors } =
     await detectUsedKeys(files, matchFunctions, matchAttributes, {
       cwd,
-      hardcodedAttributes: config.hardcoded?.attributes ?? []
+      hardcodedAttributes: config.hardcoded?.attributes ?? [],
+      matchObjects: config.matchObjects ?? []
     })
 
   for (const err of parseErrors) {

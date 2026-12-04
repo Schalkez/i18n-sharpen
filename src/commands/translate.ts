@@ -39,7 +39,11 @@ export async function translate(
     files,
     matchFunctions,
     matchAttributes,
-    { cwd, hardcodedAttributes: config.hardcoded?.attributes ?? [] }
+    {
+      cwd,
+      hardcodedAttributes: config.hardcoded?.attributes ?? [],
+      matchObjects: config.matchObjects ?? []
+    }
   )
 
   // 2. Load metadata contexts
